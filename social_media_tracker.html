@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Media Performance Tracker</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0d1117; color: #e6edf3; line-height: 1.6; }
+
+  .header {
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    padding: 48px 40px;
+    text-align: center;
+    border-bottom: 2px solid #7c3aed;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 50%, rgba(124,58,237,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 70% 50%, rgba(59,130,246,0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .header h1 { font-size: 2.8em; font-weight: 800; color: #fff; margin-bottom: 8px; letter-spacing: -0.02em; }
+  .header h1 span { background: linear-gradient(90deg, #7c3aed, #3b82f6, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .header p { color: #94a3b8; font-size: 1.05em; max-width: 600px; margin: 0 auto 20px; }
+  .header-meta { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+  .header-meta span { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 6px 16px; font-size: 0.82em; color: #c4b5fd; }
+
+  .nav {
+    background: #161b22;
+    padding: 0 40px;
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #30363d;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    overflow-x: auto;
+  }
+  .nav a {
+    color: #8b949e;
+    text-decoration: none;
+    font-size: 0.85em;
+    font-weight: 500;
+    padding: 14px 16px;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .nav a:hover { color: #e6edf3; border-bottom-color: #7c3aed; }
+
+  .section { padding: 48px 40px; border-bottom: 1px solid #21262d; }
+  .section-title { font-size: 1.6em; font-weight: 700; margin-bottom: 6px; color: #fff; display: flex; align-items: center; gap: 12px; }
+  .section-title .icon { font-size: 1.1em; }
+  .section-subtitle { color: #6b7280; margin-bottom: 28px; font-size: 0.92em; max-width: 700px; }
+
+  /* Category Colors */
+  .c-content    { --cat-color: #3b82f6; --cat-bg: rgba(59,130,246,0.12); }
+  .c-reach      { --cat-color: #10b981; --cat-bg: rgba(16,185,129,0.12); }
+  .c-engagement { --cat-color: #8b5cf6; --cat-bg: rgba(139,92,246,0.12); }
+  .c-video      { --cat-color: #f59e0b; --cat-bg: rgba(245,158,11,0.12); }
+  .c-growth     { --cat-color: #ef4444; --cat-bg: rgba(239,68,68,0.12); }
+  .c-audience   { --cat-color: #06b6d4; --cat-bg: rgba(6,182,212,0.12); }
+  .c-money      { --cat-color: #eab308; --cat-bg: rgba(234,179,8,0.12); }
+  .c-quality    { --cat-color: #94a3b8; --cat-bg: rgba(148,163,184,0.12); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.72em;
+    font-weight: 600;
+    background: var(--cat-bg);
+    color: var(--cat-color);
+    border: 1px solid var(--cat-color);
+    white-space: nowrap;
+  }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 32px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.8em; background: #161b22; border: 1px solid #30363d; border-radius: 20px; padding: 5px 14px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Main Metrics Table */
+  .table-wrapper { overflow-x: auto; border-radius: 10px; border: 1px solid #30363d; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83em; }
+  thead tr { background: #161b22; }
+  th { padding: 13px 16px; text-align: left; font-weight: 600; color: #64748b; white-space: nowrap; border-bottom: 2px solid #30363d; font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.06em; }
+  td { padding: 11px 16px; border-bottom: 1px solid #1e2430; color: #c9d1d9; vertical-align: top; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  tr:last-child td { border-bottom: none; }
+
+  .cat-row td {
+    background: #0d1117 !important;
+    font-weight: 700;
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 10px 16px;
+    border-top: 2px solid #21262d;
+  }
+
+  .metric-name { font-weight: 600; color: #e2e8f0; white-space: nowrap; }
+  .formula { font-family: 'Courier New', monospace; font-size: 0.82em; color: #7dd3fc; background: rgba(125,211,252,0.08); padding: 3px 8px; border-radius: 4px; display: inline-block; }
+  .priority { font-size: 0.72em; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+  .p-critical { background: rgba(239,68,68,0.2); color: #f87171; }
+  .p-high     { background: rgba(245,158,11,0.2); color: #fcd34d; }
+  .p-medium   { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+  .p-low      { background: rgba(148,163,184,0.2); color: #94a3b8; }
+
+  .platforms { display: flex; flex-wrap: wrap; gap: 3px; }
+  .platform-tag { font-size: 0.68em; padding: 2px 7px; border-radius: 8px; font-weight: 500; }
+  .pt-ig  { background: rgba(225,48,108,0.2); color: #f472b6; }
+  .pt-tt  { background: rgba(0,0,0,0.5); color: #a3e635; border: 1px solid rgba(163,230,53,0.3); }
+  .pt-yt  { background: rgba(255,0,0,0.2); color: #fca5a5; }
+  .pt-fb  { background: rgba(24,119,242,0.2); color: #93c5fd; }
+  .pt-tw  { background: rgba(29,161,242,0.2); color: #7dd3fc; }
+  .pt-li  { background: rgba(0,119,181,0.2); color: #93c5fd; }
+  .pt-pi  { background: rgba(230,0,35,0.2); color: #fca5a5; }
+  .pt-all { background: rgba(124,58,237,0.2); color: #c4b5fd; }
+
+  /* Platform Checklists */
+  .platform-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; margin-top: 24px; }
+  .platform-card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; overflow: hidden; }
+  .platform-card-header { padding: 16px 20px; font-weight: 700; font-size: 1em; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #30363d; }
+  .platform-card-body { padding: 16px 20px; }
+  .checklist { list-style: none; }
+  .checklist li {
+    padding: 7px 0;
+    border-bottom: 1px solid #1e2430;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.84em;
+    color: #c9d1d9;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before { content: '☐'; font-size: 1.1em; color: #374151; flex-shrink: 0; margin-top: 1px; }
+  .checklist .label { font-weight: 600; color: #e2e8f0; min-width: 150px; }
+
+  /* Daily Log Template */
+  .log-table-container { overflow-x: auto; border-radius: 10px; border: 1px solid #30363d; margin-top: 8px; }
+  .log-table { width: 100%; border-collapse: collapse; font-size: 0.8em; }
+  .log-table th { background: #1a2332; padding: 10px 12px; text-align: left; font-size: 0.72em; font-weight: 700; color: #7c3aed; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; border-bottom: 2px solid #30363d; border-right: 1px solid #21262d; }
+  .log-table td { padding: 10px 12px; border-bottom: 1px solid #1e2430; border-right: 1px solid #21262d; color: #94a3b8; font-size: 0.9em; white-space: nowrap; }
+  .log-table tr:first-child td { color: #64748b; font-style: italic; font-size: 0.8em; }
+  .log-table .section-break { background: #0d1117 !important; }
+  .log-table .section-break td { color: #475569; font-weight: 700; font-size: 0.7em; text-transform: uppercase; letter-spacing: 0.1em; padding: 6px 12px; }
+  .group-content { background: rgba(59,130,246,0.05) !important; }
+  .group-reach { background: rgba(16,185,129,0.05) !important; }
+  .group-engagement { background: rgba(139,92,246,0.05) !important; }
+  .group-video { background: rgba(245,158,11,0.05) !important; }
+  .group-growth { background: rgba(239,68,68,0.05) !important; }
+
+  /* Strategy Cards */
+  .strategy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 24px; }
+  .strategy-card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 20px; border-top: 3px solid; }
+  .strategy-card h3 { font-size: 0.9em; font-weight: 700; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .strategy-card ul { list-style: none; }
+  .strategy-card li { font-size: 0.82em; color: #94a3b8; padding: 5px 0; border-bottom: 1px solid #1e2430; display: flex; gap: 8px; align-items: center; }
+  .strategy-card li:last-child { border-bottom: none; }
+  .strategy-card li::before { content: '→'; opacity: 0.5; flex-shrink: 0; }
+
+  /* Benchmark Table */
+  .benchmark-table { width: 100%; border-collapse: collapse; font-size: 0.84em; border-radius: 10px; overflow: hidden; border: 1px solid #30363d; margin-top: 16px; }
+  .benchmark-table th { background: #161b22; padding: 12px 16px; text-align: left; font-weight: 600; color: #64748b; font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 2px solid #30363d; }
+  .benchmark-table td { padding: 10px 16px; border-bottom: 1px solid #1e2430; }
+  .benchmark-table tr:last-child td { border-bottom: none; }
+  .benchmark-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .rate { font-weight: 700; }
+  .rate-poor { color: #ef4444; }
+  .rate-avg  { color: #f59e0b; }
+  .rate-good { color: #10b981; }
+  .rate-great { color: #06b6d4; }
+
+  /* Tip Boxes */
+  .tip { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); border-left: 4px solid #10b981; border-radius: 6px; padding: 12px 16px; font-size: 0.84em; color: #a7f3d0; margin: 16px 0; }
+  .tip strong { color: #6ee7b7; }
+  .warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); border-left: 4px solid #f59e0b; border-radius: 6px; padding: 12px 16px; font-size: 0.84em; color: #fde68a; margin: 16px 0; }
+
+  /* Formula cards */
+  .formula-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 20px; }
+  .formula-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
+  .formula-card h4 { font-size: 0.85em; font-weight: 600; color: #e2e8f0; margin-bottom: 8px; }
+  .formula-card .f { font-family: 'Courier New', monospace; font-size: 0.82em; color: #7dd3fc; background: rgba(125,211,252,0.08); padding: 8px 12px; border-radius: 6px; display: block; margin-bottom: 8px; }
+  .formula-card p { font-size: 0.78em; color: #6b7280; }
+
+  .footer { background: #161b22; padding: 32px 40px; text-align: center; border-top: 1px solid #30363d; }
+  .footer p { color: #4b5563; font-size: 0.82em; }
+
+  @media (max-width: 768px) {
+    .header { padding: 32px 20px; }
+    .header h1 { font-size: 2em; }
+    .section { padding: 32px 20px; }
+    .nav { padding: 0 20px; }
+    .platform-grid { grid-template-columns: 1fr; }
+    .strategy-grid { grid-template-columns: 1fr; }
+    .formula-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<div class="header">
+  <h1>Social Media <span>Performance Tracker</span></h1>
+  <p>A complete, professional framework to track every metric that moves the needle — across every platform, every day.</p>
+  <div class="header-meta">
+    <span>📊 8 Metric Categories</span>
+    <span>🔢 60+ Tracked Metrics</span>
+    <span>📱 7 Platforms Covered</span>
+    <span>📅 Daily · Weekly · Monthly</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════ NAV ═══════════════════════ -->
+<nav class="nav">
+  <a href="#legend">Color Guide</a>
+  <a href="#all-metrics">All Metrics</a>
+  <a href="#daily-log">Daily Log Template</a>
+  <a href="#platforms">Platform Checklists</a>
+  <a href="#benchmarks">Benchmarks</a>
+  <a href="#formulas">Formulas</a>
+  <a href="#strategy">Content Strategy</a>
+  <a href="#weekly">Weekly Summary</a>
+</nav>
+
+<!-- ═══════════════════════ LEGEND ═══════════════════════ -->
+<section class="section" id="legend">
+  <div class="section-title"><span class="icon">🏷️</span> Metric Category Legend</div>
+  <div class="section-subtitle">All metrics are color-coded by category. Use this key throughout the tracker.</div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> Content Info</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> Reach & Visibility</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6"></div> Engagement</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Video Performance</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Growth</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#06b6d4"></div> Audience Insights</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#eab308"></div> Monetization</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#94a3b8"></div> Qualitative</div>
+  </div>
+  <div class="tip"><strong>How to use this guide:</strong> Start with the <em>Critical</em> and <em>High</em> priority metrics. Once your tracking habit is solid, layer in Medium and Low priority metrics for deeper insights.</div>
+</section>
+
+<!-- ═══════════════════════ ALL METRICS ═══════════════════════ -->
+<section class="section" id="all-metrics">
+  <div class="section-title"><span class="icon">📋</span> Complete Metrics Reference</div>
+  <div class="section-subtitle">Every metric you should consider tracking — with formulas, priority levels, and platform applicability.</div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Metric Name</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Formula / Input</th>
+          <th>Priority</th>
+          <th>Platforms</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- ── CONTENT INFO ── -->
+        <tr class="cat-row c-content"><td colspan="7" style="color:#3b82f6">📝 CONTENT INFORMATION</td></tr>
+        <tr>
+          <td>1</td><td class="metric-name">Date</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>The calendar date you published the post</td>
+          <td class="formula">YYYY-MM-DD</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>2</td><td class="metric-name">Day of Week</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Mon–Sun. Reveals which days perform best for your audience</td>
+          <td class="formula">Auto from Date</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>3</td><td class="metric-name">Platform</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Instagram / TikTok / YouTube / Facebook / Twitter / LinkedIn / Pinterest</td>
+          <td class="formula">Select</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>4</td><td class="metric-name">Content Type</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Reel / Short / Video / Carousel / Static Post / Story / Live / Thread / Newsletter</td>
+          <td class="formula">Select</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>5</td><td class="metric-name">Content Pillar</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Educate / Entertain / Inspire / Promote / Behind-the-Scenes / Trending</td>
+          <td class="formula">Select</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>6</td><td class="metric-name">Niche / Topic</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Specific subject matter of the post (e.g., Fitness, Finance, Travel)</td>
+          <td class="formula">Text</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>7</td><td class="metric-name">Post Title / Caption</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Short reference title or first line of caption for identification</td>
+          <td class="formula">Text</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>8</td><td class="metric-name">Hook Type</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Question / Bold Claim / Statistic / Story / Controversy / How-To</td>
+          <td class="formula">Select</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>9</td><td class="metric-name">Post Time</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Time of day you published (24hr format). Helps find optimal posting windows</td>
+          <td class="formula">HH:MM</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>10</td><td class="metric-name">Video Duration (sec)</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Length of video in seconds. Compare duration vs. performance</td>
+          <td class="formula">Seconds</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>11</td><td class="metric-name">Hashtags Count</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Number of hashtags used. Track to find your sweet spot</td>
+          <td class="formula"># (0–30)</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-li">LI</span></div></td>
+        </tr>
+        <tr>
+          <td>12</td><td class="metric-name">Trending Audio Used?</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Was a trending sound/song used? Strong signal for reach on short-form platforms</td>
+          <td class="formula">Yes / No</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span></div></td>
+        </tr>
+        <tr>
+          <td>13</td><td class="metric-name">CTA Included?</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Did the post include a clear Call to Action? (Follow / Comment / Save / Click Link)</td>
+          <td class="formula">Yes / No</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>14</td><td class="metric-name">Collab / Tag?</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Did the post tag another creator or use a collaboration feature?</td>
+          <td class="formula">Yes / No</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>15</td><td class="metric-name">Response to Trend?</td>
+          <td><span class="badge c-content">Content</span></td>
+          <td>Was this post made in response to a trending topic or challenge?</td>
+          <td class="formula">Yes / No</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+
+        <!-- ── REACH ── -->
+        <tr class="cat-row c-reach"><td colspan="7" style="color:#10b981">👁️ REACH & VISIBILITY</td></tr>
+        <tr>
+          <td>16</td><td class="metric-name">Impressions</td>
+          <td><span class="badge c-reach">Reach</span></td>
+          <td>Total number of times your content was displayed (includes repeat views by same person)</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>17</td><td class="metric-name">Reach</td>
+          <td><span class="badge c-reach">Reach</span></td>
+          <td>Unique accounts that saw your content. More meaningful than impressions for growth tracking</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-fb">FB</span><span class="platform-tag pt-yt">YT</span><span class="platform-tag pt-li">LI</span></div></td>
+        </tr>
+        <tr>
+          <td>18</td><td class="metric-name">Reach Rate (%)</td>
+          <td><span class="badge c-reach">Reach</span></td>
+          <td>Percentage of your followers who saw the post. Measures how well the algorithm distributes your content to existing audience</td>
+          <td class="formula">Reach ÷ Followers × 100</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-fb">FB</span><span class="platform-tag pt-li">LI</span></div></td>
+        </tr>
+        <tr>
+          <td>19</td><td class="metric-name">Views</td>
+          <td><span class="badge c-reach">Reach</span></td>
+          <td>Total video view count. On TikTok/YouTube this is the primary discovery metric</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>20</td><td class="metric-name">Story Views</td>
+          <td><span class="badge c-reach">Reach</span></td>
+          <td>Number of accounts that viewed each Story frame</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-fb">FB</span></div></td>
+        </tr>
+        <tr>
+          <td>21</td><td class="metric-name">FYP / Explore Reach</td>
+          <td><span class="badge c-reach">Reach</span></td>
+          <td>How many views came from the For You Page (TikTok) or Explore (Instagram). Indicates algorithmic push</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span></div></td>
+        </tr>
+
+        <!-- ── ENGAGEMENT ── -->
+        <tr class="cat-row c-engagement"><td colspan="7" style="color:#8b5cf6">💬 ENGAGEMENT METRICS</td></tr>
+        <tr>
+          <td>22</td><td class="metric-name">Likes</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Raw like/heart count. Lowest-effort engagement signal</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>23</td><td class="metric-name">Comments</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Number of comments. Higher-intent signal; also boosts algorithmic distribution</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>24</td><td class="metric-name">Shares</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>How many times the post was shared. Highest-value engagement signal — drives organic reach</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>25</td><td class="metric-name">Saves / Bookmarks</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Number of saves. Strong signal of evergreen, high-value content. Instagram prioritizes saved posts</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-fb">FB</span><span class="platform-tag pt-pi">PI</span></div></td>
+        </tr>
+        <tr>
+          <td>26</td><td class="metric-name">Total Engagements</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Sum of all engagement actions. Quick performance snapshot</td>
+          <td class="formula">Likes + Comments + Shares + Saves</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>27</td><td class="metric-name">Engagement Rate (%)</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Most important comparative metric. Normalizes engagement across posts with different reach sizes</td>
+          <td class="formula">Total Engagements ÷ Reach × 100</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>28</td><td class="metric-name">Save Rate (%)</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Percentage of viewers who saved. Top indicator of content perceived as valuable/reference-worthy</td>
+          <td class="formula">Saves ÷ Reach × 100</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span></div></td>
+        </tr>
+        <tr>
+          <td>29</td><td class="metric-name">Share Rate (%)</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Percentage of viewers who shared. Best indicator of viral potential</td>
+          <td class="formula">Shares ÷ Reach × 100</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>30</td><td class="metric-name">Profile Visits from Post</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>How many people clicked through to your profile after seeing this post</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span></div></td>
+        </tr>
+        <tr>
+          <td>31</td><td class="metric-name">Link Clicks</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Clicks on your bio link or in-post link. Direct conversion indicator</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tw">TW</span><span class="platform-tag pt-li">LI</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>32</td><td class="metric-name">Retweets / Reposts</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Platform-specific share equivalent. Strong distribution signal</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-tw">TW</span></div></td>
+        </tr>
+        <tr>
+          <td>33</td><td class="metric-name">Story Taps Back</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Number of tap-backs on a Story — indicates content is too long or confusing</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span></div></td>
+        </tr>
+        <tr>
+          <td>34</td><td class="metric-name">Story Exits</td>
+          <td><span class="badge c-engagement">Engagement</span></td>
+          <td>Users who exited your Story. High exits = weak hook or irrelevant content</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span></div></td>
+        </tr>
+
+        <!-- ── VIDEO PERFORMANCE ── -->
+        <tr class="cat-row c-video"><td colspan="7" style="color:#f59e0b">🎬 VIDEO PERFORMANCE</td></tr>
+        <tr>
+          <td>35</td><td class="metric-name">Average Watch Time (sec)</td>
+          <td><span class="badge c-video">Video</span></td>
+          <td>Average time viewers watched before dropping off. Most important video metric for algorithms</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>36</td><td class="metric-name">Watch Time (%)</td>
+          <td><span class="badge c-video">Video</span></td>
+          <td>Percentage of video duration watched on average. Aim for 50%+ on short-form, 40%+ on long-form</td>
+          <td class="formula">Avg Watch Time ÷ Duration × 100</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>37</td><td class="metric-name">Completion Rate (%)</td>
+          <td><span class="badge c-video">Video</span></td>
+          <td>Percentage of viewers who watched the full video. Critical TikTok algorithm signal</td>
+          <td class="formula">Full-views ÷ Total Views × 100</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>38</td><td class="metric-name">Loop Count / Replays</td>
+          <td><span class="badge c-video">Video</span></td>
+          <td>Times a video was looped/replayed. TikTok heavily factors this into distribution</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-ig">IG</span></div></td>
+        </tr>
+        <tr>
+          <td>39</td><td class="metric-name">Peak Drop-off Point</td>
+          <td><span class="badge c-video">Video</span></td>
+          <td>Timestamp where most viewers stop watching. Pinpoints weak spots in the content</td>
+          <td class="formula">Timestamp (e.g., 0:12)</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-yt">YT</span><span class="platform-tag pt-ig">IG</span></div></td>
+        </tr>
+        <tr>
+          <td>40</td><td class="metric-name">CTR – Thumbnail (%)</td>
+          <td><span class="badge c-video">Video</span></td>
+          <td>Percentage of people who clicked your video after seeing the thumbnail. YouTube benchmark: 4–10%</td>
+          <td class="formula">Clicks ÷ Impressions × 100</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>41</td><td class="metric-name">Total Watch Time (hrs)</td>
+          <td><span class="badge c-video">Video</span></td>
+          <td>Cumulative hours watched. Key for YouTube monetization eligibility (4,000 hrs threshold)</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>42</td><td class="metric-name">End Screen Clicks</td>
+          <td><span class="badge c-video">Video</span></td>
+          <td>Clicks on end screen elements (subscribe, playlist, link). Indicator of funnel effectiveness</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+
+        <!-- ── GROWTH ── -->
+        <tr class="cat-row c-growth"><td colspan="7" style="color:#ef4444">📈 GROWTH METRICS</td></tr>
+        <tr>
+          <td>43</td><td class="metric-name">Followers – Start of Day</td>
+          <td><span class="badge c-growth">Growth</span></td>
+          <td>Follower count before posting. Baseline for daily growth calculation</td>
+          <td class="formula">Manual Log</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>44</td><td class="metric-name">Followers – End of Day</td>
+          <td><span class="badge c-growth">Growth</span></td>
+          <td>Follower count at end of day after posting</td>
+          <td class="formula">Manual Log</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>45</td><td class="metric-name">Net Followers Gained</td>
+          <td><span class="badge c-growth">Growth</span></td>
+          <td>Daily net change in followers. Negative values signal content misalignment or audience churn</td>
+          <td class="formula">End − Start</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>46</td><td class="metric-name">New Followers from Post</td>
+          <td><span class="badge c-growth">Growth</span></td>
+          <td>Followers gained attributed directly to a specific post. Available in some platform analytics</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>47</td><td class="metric-name">Unfollows</td>
+          <td><span class="badge c-growth">Growth</span></td>
+          <td>Number of people who unfollowed after a post. Spikes indicate content that misaligned with audience expectations</td>
+          <td class="formula">Platform Native (some)</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>48</td><td class="metric-name">Follower Growth Rate (%)</td>
+          <td><span class="badge c-growth">Growth</span></td>
+          <td>Percentage growth relative to your existing base. More meaningful than raw numbers</td>
+          <td class="formula">Net Gained ÷ Starting Followers × 100</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+
+        <!-- ── AUDIENCE ── -->
+        <tr class="cat-row c-audience"><td colspan="7" style="color:#06b6d4">👥 AUDIENCE INSIGHTS</td></tr>
+        <tr>
+          <td>49</td><td class="metric-name">Top Age Range</td>
+          <td><span class="badge c-audience">Audience</span></td>
+          <td>Primary age bracket of your audience. Compare to your target demographic</td>
+          <td class="formula">Platform Analytics (Weekly)</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>50</td><td class="metric-name">Gender Split (%)</td>
+          <td><span class="badge c-audience">Audience</span></td>
+          <td>Male/Female/Other breakdown. Useful for content tone and product alignment</td>
+          <td class="formula">Platform Analytics (Weekly)</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>51</td><td class="metric-name">Top Country / Region</td>
+          <td><span class="badge c-audience">Audience</span></td>
+          <td>Geographic concentration of your audience. Affects timing, language, and partnership eligibility</td>
+          <td class="formula">Platform Analytics (Weekly)</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>52</td><td class="metric-name">Peak Active Hours</td>
+          <td><span class="badge c-audience">Audience</span></td>
+          <td>When your specific audience is most active. Use this to schedule posts for maximum early engagement</td>
+          <td class="formula">Platform Analytics (Weekly)</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>53</td><td class="metric-name">Follower vs. Non-Follower Reach</td>
+          <td><span class="badge c-audience">Audience</span></td>
+          <td>Split between existing followers and new accounts reached. High non-follower % = strong algorithmic push</td>
+          <td class="formula">Platform Native</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+
+        <!-- ── MONETIZATION ── -->
+        <tr class="cat-row c-money"><td colspan="7" style="color:#eab308">💰 MONETIZATION METRICS</td></tr>
+        <tr>
+          <td>54</td><td class="metric-name">Revenue from Post ($)</td>
+          <td><span class="badge c-money">Monetization</span></td>
+          <td>Direct revenue attributable to this post (merch, services, affiliate)</td>
+          <td class="formula">$ Amount</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>55</td><td class="metric-name">RPM – Revenue Per Mille ($)</td>
+          <td><span class="badge c-money">Monetization</span></td>
+          <td>Revenue earned per 1,000 views. Primary YouTube monetization health metric</td>
+          <td class="formula">Revenue ÷ Views × 1000</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-yt">YT</span><span class="platform-tag pt-tt">TT</span></div></td>
+        </tr>
+        <tr>
+          <td>56</td><td class="metric-name">Affiliate Link Clicks</td>
+          <td><span class="badge c-money">Monetization</span></td>
+          <td>Clicks on affiliate links in bio or description. Tracks top-of-funnel affiliate performance</td>
+          <td class="formula">Link Tracker</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>57</td><td class="metric-name">Affiliate Conversions</td>
+          <td><span class="badge c-money">Monetization</span></td>
+          <td>Number of completed purchases via your affiliate link</td>
+          <td class="formula">Affiliate Dashboard</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>58</td><td class="metric-name">Sponsorship Deal? (Y/N)</td>
+          <td><span class="badge c-money">Monetization</span></td>
+          <td>Was this a paid partnership or sponsored content?</td>
+          <td class="formula">Yes / No</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>59</td><td class="metric-name">Sponsorship Revenue ($)</td>
+          <td><span class="badge c-money">Monetization</span></td>
+          <td>Amount earned from brand deals tied to this post</td>
+          <td class="formula">$ Amount</td>
+          <td><span class="priority p-medium">Medium</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+
+        <!-- ── QUALITATIVE ── -->
+        <tr class="cat-row c-quality"><td colspan="7" style="color:#94a3b8">✍️ QUALITATIVE ASSESSMENT</td></tr>
+        <tr>
+          <td>60</td><td class="metric-name">Content Quality Score</td>
+          <td><span class="badge c-quality">Qualitative</span></td>
+          <td>Self-rated quality of production, editing, and value delivered (1–10)</td>
+          <td class="formula">1–10 Scale</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>61</td><td class="metric-name">Hook Strength Score</td>
+          <td><span class="badge c-quality">Qualitative</span></td>
+          <td>How strong was the first 3 seconds / opening line? Strong hook = high completion (1–10)</td>
+          <td class="formula">1–10 Scale</td>
+          <td><span class="priority p-high">High</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-ig">IG</span><span class="platform-tag pt-tt">TT</span><span class="platform-tag pt-yt">YT</span></div></td>
+        </tr>
+        <tr>
+          <td>62</td><td class="metric-name">What Worked</td>
+          <td><span class="badge c-quality">Qualitative</span></td>
+          <td>Key elements that drove performance (hook, format, topic, timing, audio, etc.)</td>
+          <td class="formula">Free Text</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>63</td><td class="metric-name">What Didn't Work</td>
+          <td><span class="badge c-quality">Qualitative</span></td>
+          <td>Areas of underperformance and likely reasons. Most valuable learning from each post</td>
+          <td class="formula">Free Text</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+        <tr>
+          <td>64</td><td class="metric-name">Action Item for Next Post</td>
+          <td><span class="badge c-quality">Qualitative</span></td>
+          <td>One specific improvement to test in the next post. Turns analysis into action</td>
+          <td class="formula">Free Text</td>
+          <td><span class="priority p-critical">Critical</span></td>
+          <td><div class="platforms"><span class="platform-tag pt-all">All</span></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════ DAILY LOG TEMPLATE ═══════════════════════ -->
+<section class="section" id="daily-log">
+  <div class="section-title"><span class="icon">📅</span> Daily Log Template</div>
+  <div class="section-subtitle">Copy this structure into Google Sheets or Excel. One row = one post. Color code columns by category for fast scanning.</div>
+
+  <div class="tip"><strong>Google Sheets Tip:</strong> Freeze Row 1 (View → Freeze → 1 row), add a filter to Row 1, and use conditional formatting to highlight Engagement Rate above your target threshold.</div>
+
+  <div class="log-table-container">
+    <table class="log-table">
+      <thead>
+        <tr>
+          <!-- Content Info -->
+          <th style="background:#1a2a4a;color:#3b82f6">Date</th>
+          <th style="background:#1a2a4a;color:#3b82f6">Day</th>
+          <th style="background:#1a2a4a;color:#3b82f6">Platform</th>
+          <th style="background:#1a2a4a;color:#3b82f6">Type</th>
+          <th style="background:#1a2a4a;color:#3b82f6">Pillar</th>
+          <th style="background:#1a2a4a;color:#3b82f6">Title / Caption</th>
+          <th style="background:#1a2a4a;color:#3b82f6">Post Time</th>
+          <th style="background:#1a2a4a;color:#3b82f6">Duration (s)</th>
+          <th style="background:#1a2a4a;color:#3b82f6">Trending Audio</th>
+          <th style="background:#1a2a4a;color:#3b82f6">CTA?</th>
+          <!-- Reach -->
+          <th style="background:#1a2a38;color:#10b981">Impressions</th>
+          <th style="background:#1a2a38;color:#10b981">Reach</th>
+          <th style="background:#1a2a38;color:#10b981">Views</th>
+          <th style="background:#1a2a38;color:#10b981">Reach Rate %</th>
+          <!-- Engagement -->
+          <th style="background:#2a1a4a;color:#8b5cf6">Likes</th>
+          <th style="background:#2a1a4a;color:#8b5cf6">Comments</th>
+          <th style="background:#2a1a4a;color:#8b5cf6">Shares</th>
+          <th style="background:#2a1a4a;color:#8b5cf6">Saves</th>
+          <th style="background:#2a1a4a;color:#8b5cf6">Total Eng.</th>
+          <th style="background:#2a1a4a;color:#8b5cf6">Eng. Rate %</th>
+          <th style="background:#2a1a4a;color:#8b5cf6">Profile Visits</th>
+          <th style="background:#2a1a4a;color:#8b5cf6">Link Clicks</th>
+          <!-- Video -->
+          <th style="background:#2a1f14;color:#f59e0b">Avg Watch (s)</th>
+          <th style="background:#2a1f14;color:#f59e0b">Watch Time %</th>
+          <th style="background:#2a1f14;color:#f59e0b">Completion %</th>
+          <th style="background:#2a1f14;color:#f59e0b">CTR %</th>
+          <!-- Growth -->
+          <th style="background:#2a1a1a;color:#ef4444">Followers Before</th>
+          <th style="background:#2a1a1a;color:#ef4444">Followers After</th>
+          <th style="background:#2a1a1a;color:#ef4444">Net Gained</th>
+          <th style="background:#2a1a1a;color:#ef4444">Growth Rate %</th>
+          <!-- Monetization -->
+          <th style="background:#2a2214;color:#eab308">Revenue ($)</th>
+          <th style="background:#2a2214;color:#eab308">Aff. Clicks</th>
+          <th style="background:#2a2214;color:#eab308">Aff. Conv.</th>
+          <!-- Qualitative -->
+          <th style="background:#1e2128;color:#94a3b8">Quality (1-10)</th>
+          <th style="background:#1e2128;color:#94a3b8">Hook (1-10)</th>
+          <th style="background:#1e2128;color:#94a3b8">What Worked</th>
+          <th style="background:#1e2128;color:#94a3b8">What Didn't</th>
+          <th style="background:#1e2128;color:#94a3b8">Next Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>2026-05-20</td>
+          <td>Wed</td>
+          <td>Instagram</td>
+          <td>Reel</td>
+          <td>Educate</td>
+          <td>"3 habits that changed..."</td>
+          <td>18:00</td>
+          <td>45</td>
+          <td>Yes</td>
+          <td>Yes</td>
+          <td>42,000</td>
+          <td>28,500</td>
+          <td>35,000</td>
+          <td>14.2%</td>
+          <td>1,840</td>
+          <td>210</td>
+          <td>380</td>
+          <td>620</td>
+          <td>3,050</td>
+          <td>10.7%</td>
+          <td>890</td>
+          <td>144</td>
+          <td>28</td>
+          <td>62%</td>
+          <td>41%</td>
+          <td>—</td>
+          <td>200,410</td>
+          <td>200,532</td>
+          <td>+122</td>
+          <td>0.06%</td>
+          <td>$48</td>
+          <td>62</td>
+          <td>4</td>
+          <td>8</td>
+          <td>9</td>
+          <td>Trending audio + relatable hook</td>
+          <td>Drop-off at 0:28</td>
+          <td>Tighten middle section</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════ PLATFORM CHECKLISTS ═══════════════════════ -->
+<section class="section" id="platforms">
+  <div class="section-title"><span class="icon">📱</span> Platform-Specific Daily Checklists</div>
+  <div class="section-subtitle">Run through the relevant checklist before and after each post. Check off each metric you've logged.</div>
+
+  <div class="platform-grid">
+
+    <!-- Instagram -->
+    <div class="platform-card">
+      <div class="platform-card-header" style="background:linear-gradient(90deg,rgba(225,48,108,0.2),rgba(193,53,132,0.1));border-bottom-color:#e1306c33">
+        <span style="font-size:1.3em">📸</span>
+        <span style="color:#f472b6">Instagram</span>
+        <span style="font-size:0.75em;color:#6b7280;margin-left:auto">Reels · Posts · Stories · Carousels</span>
+      </div>
+      <div class="platform-card-body">
+        <ul class="checklist">
+          <li><span class="label">Reel Views</span> Primary reach metric for Reels</li>
+          <li><span class="label">Reach (non-followers)</span> % from Explore / Reels tab</li>
+          <li><span class="label">Impressions</span> Total display count</li>
+          <li><span class="label">Likes + Comments + Shares</span> Core engagement trio</li>
+          <li><span class="label">Saves</span> #1 signal Instagram uses for distribution</li>
+          <li><span class="label">Engagement Rate</span> Target: &gt; 3% is good, &gt; 6% is excellent</li>
+          <li><span class="label">Profile Visits</span> Conversion from content to profile</li>
+          <li><span class="label">Story Views + Exits</span> Measure story funnel health</li>
+          <li><span class="label">Story Link Taps</span> Direct traffic signal</li>
+          <li><span class="label">Watch Time %</span> Aim for 50%+ on Reels ≤ 60s</li>
+          <li><span class="label">Follower Gain</span> Net new followers from Insights</li>
+          <li><span class="label">Bio Link Clicks</span> Conversion from bio page</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- TikTok -->
+    <div class="platform-card">
+      <div class="platform-card-header" style="background:linear-gradient(90deg,rgba(0,0,0,0.5),rgba(163,230,53,0.08));border-bottom-color:#a3e63533">
+        <span style="font-size:1.3em">🎵</span>
+        <span style="color:#a3e635">TikTok</span>
+        <span style="font-size:0.75em;color:#6b7280;margin-left:auto">Shorts · Lives · Carousels</span>
+      </div>
+      <div class="platform-card-body">
+        <ul class="checklist">
+          <li><span class="label">Views (total)</span> Primary reach metric on TikTok</li>
+          <li><span class="label">FYP Reach %</span> % of views from For You Page — most critical</li>
+          <li><span class="label">Completion Rate</span> Top signal TikTok uses; aim for &gt; 40%</li>
+          <li><span class="label">Average Watch Time</span> Must exceed 50% of video length</li>
+          <li><span class="label">Loop Rate</span> Rewatches signal high value content</li>
+          <li><span class="label">Likes / Comments / Shares</span> Standard engagement</li>
+          <li><span class="label">Duets + Stitches</span> Secondary engagement; viral amplifier</li>
+          <li><span class="label">Follows from Video</span> In TikTok Creator Center</li>
+          <li><span class="label">Profile Visits</span> Measure content-to-profile conversion</li>
+          <li><span class="label">Sound Uses</span> If original audio — how many videos used it</li>
+          <li><span class="label">Affiliate / Link Clicks</span> TikTok Shop or bio link</li>
+          <li><span class="label">Live Peak Viewers</span> (If going live)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- YouTube -->
+    <div class="platform-card">
+      <div class="platform-card-header" style="background:linear-gradient(90deg,rgba(255,0,0,0.15),rgba(255,0,0,0.05));border-bottom-color:#ff000033">
+        <span style="font-size:1.3em">▶️</span>
+        <span style="color:#fca5a5">YouTube</span>
+        <span style="font-size:0.75em;color:#6b7280;margin-left:auto">Long-form · Shorts · Lives</span>
+      </div>
+      <div class="platform-card-body">
+        <ul class="checklist">
+          <li><span class="label">Impressions</span> How often thumbnail was shown</li>
+          <li><span class="label">CTR %</span> Click rate on thumbnail; benchmark 4–10%</li>
+          <li><span class="label">Views</span> Total view count</li>
+          <li><span class="label">Avg View Duration</span> Minutes:seconds of average watch</li>
+          <li><span class="label">Avg % Viewed</span> Percentage of video watched; aim &gt; 40%</li>
+          <li><span class="label">Total Watch Hours</span> Cumulative for monetization threshold</li>
+          <li><span class="label">Subscribers Gained/Lost</span> Net from this video</li>
+          <li><span class="label">Likes / Dislikes</span> Engagement and content signal</li>
+          <li><span class="label">Comments</span> High-value engagement for algorithm</li>
+          <li><span class="label">End Screen CTR</span> Subscribe / next video click rate</li>
+          <li><span class="label">Card Clicks</span> In-video card click rate</li>
+          <li><span class="label">RPM ($)</span> Revenue per 1000 views</li>
+          <li><span class="label">Traffic Sources</span> Search / Browse / Suggested breakdown</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- LinkedIn -->
+    <div class="platform-card">
+      <div class="platform-card-header" style="background:linear-gradient(90deg,rgba(0,119,181,0.2),rgba(0,119,181,0.05));border-bottom-color:#0077b533">
+        <span style="font-size:1.3em">💼</span>
+        <span style="color:#93c5fd">LinkedIn</span>
+        <span style="font-size:0.75em;color:#6b7280;margin-left:auto">Posts · Articles · Videos · Polls</span>
+      </div>
+      <div class="platform-card-body">
+        <ul class="checklist">
+          <li><span class="label">Impressions</span> Total content views in feed</li>
+          <li><span class="label">Unique Viewers</span> Distinct profiles who saw post</li>
+          <li><span class="label">Reactions</span> Total reactions (all types)</li>
+          <li><span class="label">Comments</span> High-weight metric on LinkedIn</li>
+          <li><span class="label">Reposts / Shares</span> Strong virality signal</li>
+          <li><span class="label">Engagement Rate</span> Reactions+Comments+Shares ÷ Impressions</li>
+          <li><span class="label">Profile Views from Post</span> B2B conversion indicator</li>
+          <li><span class="label">Followers Gained</span> New page/personal followers</li>
+          <li><span class="label">Connection Requests</span> Warm lead indicator</li>
+          <li><span class="label">Link Clicks</span> Traffic to external URL</li>
+          <li><span class="label">Dwell Time</span> Time spent reading (available for articles)</li>
+          <li><span class="label">Newsletter Open Rate</span> If publishing newsletter</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Twitter / X -->
+    <div class="platform-card">
+      <div class="platform-card-header" style="background:linear-gradient(90deg,rgba(29,161,242,0.15),rgba(29,161,242,0.05));border-bottom-color:#1d9bf033">
+        <span style="font-size:1.3em">✖️</span>
+        <span style="color:#7dd3fc">Twitter / X</span>
+        <span style="font-size:0.75em;color:#6b7280;margin-left:auto">Posts · Threads · Spaces</span>
+      </div>
+      <div class="platform-card-body">
+        <ul class="checklist">
+          <li><span class="label">Impressions</span> Total times tweet appeared in feed</li>
+          <li><span class="label">Engagements</span> All interactions (clicks, likes, etc.)</li>
+          <li><span class="label">Engagement Rate</span> Engagements ÷ Impressions × 100</li>
+          <li><span class="label">Likes</span> Basic positive signal</li>
+          <li><span class="label">Retweets</span> Distribution amplifier</li>
+          <li><span class="label">Quote Tweets</span> High-value engagement; indicates opinion formation</li>
+          <li><span class="label">Replies</span> Conversation starter metric</li>
+          <li><span class="label">Link Clicks</span> Traffic to external content</li>
+          <li><span class="label">Profile Visits</span> Interest generated by tweet</li>
+          <li><span class="label">New Followers</span> Growth attributed to tweet</li>
+          <li><span class="label">Mentions</span> Community conversation about you</li>
+          <li><span class="label">Thread Engagement</span> Drop-off across thread posts</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Facebook -->
+    <div class="platform-card">
+      <div class="platform-card-header" style="background:linear-gradient(90deg,rgba(24,119,242,0.15),rgba(24,119,242,0.05));border-bottom-color:#1877f233">
+        <span style="font-size:1.3em">📘</span>
+        <span style="color:#93c5fd">Facebook</span>
+        <span style="font-size:0.75em;color:#6b7280;margin-left:auto">Posts · Reels · Stories · Groups</span>
+      </div>
+      <div class="platform-card-body">
+        <ul class="checklist">
+          <li><span class="label">Reach (Organic)</span> Unique accounts without paid spend</li>
+          <li><span class="label">Reach (Paid)</span> Boosted post reach, if applicable</li>
+          <li><span class="label">Impressions</span> Total display count</li>
+          <li><span class="label">Reactions</span> All reaction types combined</li>
+          <li><span class="label">Comments</span> Community engagement signal</li>
+          <li><span class="label">Shares</span> Highest-value organic amplifier</li>
+          <li><span class="label">Video Views (3-sec)</span> Facebook's primary video metric</li>
+          <li><span class="label">Video Average Watch %</span> Quality engagement indicator</li>
+          <li><span class="label">Engagement Rate</span> Total actions ÷ Reach × 100</li>
+          <li><span class="label">Page Likes / Follows</span> Net page growth from post</li>
+          <li><span class="label">Link Clicks</span> Traffic driver metric</li>
+          <li><span class="label">CPC / CPM</span> If running paid ads alongside</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════ BENCHMARKS ═══════════════════════ -->
+<section class="section" id="benchmarks">
+  <div class="section-title"><span class="icon">🎯</span> Performance Benchmarks by Platform</div>
+  <div class="section-subtitle">Reference these benchmarks to understand where your content stands. These are industry averages — your niche may vary.</div>
+
+  <div class="warn"><strong>Important:</strong> Benchmarks are averages. A 2% engagement rate for a large account (1M+) is excellent. A 2% rate for a micro-account (under 10K) is poor. Always compare your own historic performance first.</div>
+
+  <table class="benchmark-table">
+    <thead>
+      <tr>
+        <th>Platform</th>
+        <th>Metric</th>
+        <th><span class="rate rate-poor">Below Avg</span></th>
+        <th><span class="rate rate-avg">Average</span></th>
+        <th><span class="rate rate-good">Good</span></th>
+        <th><span class="rate rate-great">Excellent</span></th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Instagram</td><td>Engagement Rate</td><td class="rate rate-poor">&lt; 1%</td><td class="rate rate-avg">1–3%</td><td class="rate rate-good">3–6%</td><td class="rate rate-great">&gt; 6%</td><td>Smaller accounts typically see higher ER</td></tr>
+      <tr><td>Instagram</td><td>Reel Completion Rate</td><td class="rate rate-poor">&lt; 20%</td><td class="rate rate-avg">20–40%</td><td class="rate rate-good">40–60%</td><td class="rate rate-great">&gt; 60%</td><td>For Reels under 30s, target &gt; 70%</td></tr>
+      <tr><td>Instagram</td><td>Save Rate</td><td class="rate rate-poor">&lt; 0.5%</td><td class="rate rate-avg">0.5–2%</td><td class="rate rate-good">2–5%</td><td class="rate rate-great">&gt; 5%</td><td>High save rate = evergreen content</td></tr>
+      <tr><td>TikTok</td><td>Engagement Rate</td><td class="rate rate-poor">&lt; 3%</td><td class="rate rate-avg">3–6%</td><td class="rate rate-good">6–9%</td><td class="rate rate-great">&gt; 9%</td><td>TikTok natively has higher ER than other platforms</td></tr>
+      <tr><td>TikTok</td><td>Completion Rate</td><td class="rate rate-poor">&lt; 25%</td><td class="rate rate-avg">25–45%</td><td class="rate rate-good">45–70%</td><td class="rate rate-great">&gt; 70%</td><td>Critical for FYP distribution</td></tr>
+      <tr><td>TikTok</td><td>Watch Time %</td><td class="rate rate-poor">&lt; 40%</td><td class="rate rate-avg">40–60%</td><td class="rate rate-good">60–80%</td><td class="rate rate-great">&gt; 80%</td><td>Loop count is a bonus signal on top of this</td></tr>
+      <tr><td>YouTube</td><td>CTR (Thumbnail)</td><td class="rate rate-poor">&lt; 2%</td><td class="rate rate-avg">2–4%</td><td class="rate rate-good">4–8%</td><td class="rate rate-great">&gt; 8%</td><td>CTR varies by topic — compare within your channel</td></tr>
+      <tr><td>YouTube</td><td>Avg % Viewed</td><td class="rate rate-poor">&lt; 25%</td><td class="rate rate-avg">25–40%</td><td class="rate rate-good">40–55%</td><td class="rate rate-great">&gt; 55%</td><td>For long-form (10m+); Shorts target &gt; 60%</td></tr>
+      <tr><td>YouTube</td><td>Like Rate</td><td class="rate rate-poor">&lt; 1%</td><td class="rate rate-avg">1–2%</td><td class="rate rate-good">2–4%</td><td class="rate rate-great">&gt; 4%</td><td>Likes ÷ Views × 100</td></tr>
+      <tr><td>LinkedIn</td><td>Engagement Rate</td><td class="rate rate-poor">&lt; 1%</td><td class="rate rate-avg">1–3%</td><td class="rate rate-good">3–6%</td><td class="rate rate-great">&gt; 6%</td><td>Text posts often outperform media on LinkedIn</td></tr>
+      <tr><td>Twitter / X</td><td>Engagement Rate</td><td class="rate rate-poor">&lt; 0.5%</td><td class="rate rate-avg">0.5–1%</td><td class="rate rate-good">1–3%</td><td class="rate rate-great">&gt; 3%</td><td>Impressions inflate denominator — ER is naturally lower</td></tr>
+      <tr><td>Facebook</td><td>Organic Reach Rate</td><td class="rate rate-poor">&lt; 1%</td><td class="rate rate-avg">1–3%</td><td class="rate rate-good">3–6%</td><td class="rate rate-great">&gt; 6%</td><td>Facebook organic reach has declined significantly since 2020</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════════ FORMULAS ═══════════════════════ -->
+<section class="section" id="formulas">
+  <div class="section-title"><span class="icon">🧮</span> Key Formulas to Automate</div>
+  <div class="section-subtitle">Add these as calculated columns in your spreadsheet. Most can be auto-calculated from your raw data inputs.</div>
+
+  <div class="formula-grid">
+    <div class="formula-card">
+      <h4>Engagement Rate</h4>
+      <code class="f">= (Likes + Comments + Shares + Saves) / Reach * 100</code>
+      <p>The single most important comparative metric. Always use Reach in the denominator, not Followers.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Reach Rate</h4>
+      <code class="f">= Reach / Total Followers * 100</code>
+      <p>What % of your existing audience saw the post. Low reach rate = algorithmic suppression.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Watch Time %</h4>
+      <code class="f">= Avg Watch Time (sec) / Video Duration (sec) * 100</code>
+      <p>How much of your video the average viewer watched. Directly impacts algorithmic distribution.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Net Followers Gained</h4>
+      <code class="f">= Followers End of Day − Followers Start of Day</code>
+      <p>Simple daily growth delta. Track this over time to see which content drives real growth.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Follower Growth Rate</h4>
+      <code class="f">= Net Gained / Starting Followers * 100</code>
+      <p>Percentage growth. Allows fair comparison between days regardless of account size.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Save Rate</h4>
+      <code class="f">= Saves / Reach * 100</code>
+      <p>The most under-valued Instagram metric. A 2%+ save rate signals excellent perceived value.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Share Rate</h4>
+      <code class="f">= Shares / Reach * 100</code>
+      <p>Indicates viral potential. Posts with &gt; 2% share rate consistently reach new audiences.</p>
+    </div>
+    <div class="formula-card">
+      <h4>RPM (Revenue Per Mille)</h4>
+      <code class="f">= Total Revenue / Views * 1000</code>
+      <p>How much you earn per 1,000 views. Your north-star monetization efficiency metric.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Affiliate Conversion Rate</h4>
+      <code class="f">= Affiliate Conversions / Affiliate Clicks * 100</code>
+      <p>Quality of your affiliate traffic. Low rate = audience-offer mismatch.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Weekly Average ER</h4>
+      <code class="f">= AVERAGE(all ER% values for the week)</code>
+      <p>Track your weekly average ER trend — this is your true performance baseline over time.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Post Efficiency Score</h4>
+      <code class="f">= (ER% * 0.4) + (WatchTime% * 0.3) + (SaveRate * 0.3)</code>
+      <p>A composite score combining your three highest-signal metrics. Customize weights per platform.</p>
+    </div>
+    <div class="formula-card">
+      <h4>Content ROI</h4>
+      <code class="f">= Revenue / Time Spent Making Content (hrs)</code>
+      <p>Revenue per hour invested. Best way to evaluate which content types are worth your effort.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ STRATEGY MATRIX ═══════════════════════ -->
+<section class="section" id="strategy">
+  <div class="section-title"><span class="icon">🗂️</span> Content Strategy Framework</div>
+  <div class="section-subtitle">Different content pillars drive different metrics. Use this to set realistic expectations per post type.</div>
+
+  <div class="strategy-grid">
+    <div class="strategy-card" style="border-top-color:#3b82f6">
+      <h3 style="color:#3b82f6">🎓 Educate</h3>
+      <ul>
+        <li>Primary metric: Saves</li>
+        <li>Secondary: Shares, Comments</li>
+        <li>Strength: Evergreen reach, credibility</li>
+        <li>Watch for: High saves + low follows = content not converting</li>
+        <li>Best on: Instagram, LinkedIn, YouTube</li>
+        <li>Goal: Build authority + algorithm signal</li>
+      </ul>
+    </div>
+    <div class="strategy-card" style="border-top-color:#8b5cf6">
+      <h3 style="color:#8b5cf6">😂 Entertain</h3>
+      <ul>
+        <li>Primary metric: Views, Shares</li>
+        <li>Secondary: Likes, Comments</li>
+        <li>Strength: Viral reach, follower growth</li>
+        <li>Watch for: High views + low follows = viral but not targeted</li>
+        <li>Best on: TikTok, Instagram Reels, Shorts</li>
+        <li>Goal: Maximize reach + new audience</li>
+      </ul>
+    </div>
+    <div class="strategy-card" style="border-top-color:#f59e0b">
+      <h3 style="color:#f59e0b">✨ Inspire</h3>
+      <ul>
+        <li>Primary metric: Saves, Shares</li>
+        <li>Secondary: Profile Visits, Follows</li>
+        <li>Strength: Emotional connection, brand building</li>
+        <li>Watch for: Engagement rate above average</li>
+        <li>Best on: Instagram, Pinterest, LinkedIn</li>
+        <li>Goal: Community loyalty + saves</li>
+      </ul>
+    </div>
+    <div class="strategy-card" style="border-top-color:#ef4444">
+      <h3 style="color:#ef4444">🛒 Promote</h3>
+      <ul>
+        <li>Primary metric: Link Clicks, Conversions</li>
+        <li>Secondary: Profile Visits, Revenue</li>
+        <li>Strength: Direct monetization</li>
+        <li>Watch for: Higher drop-off; lower ER is normal</li>
+        <li>Best on: All platforms (limit to 20% of content)</li>
+        <li>Goal: Revenue + direct conversions</li>
+      </ul>
+    </div>
+    <div class="strategy-card" style="border-top-color:#10b981">
+      <h3 style="color:#10b981">🎥 Behind-the-Scenes</h3>
+      <ul>
+        <li>Primary metric: Comments, Story Views</li>
+        <li>Secondary: Profile Visits, Follows</li>
+        <li>Strength: Authenticity, trust building</li>
+        <li>Watch for: Comments mentioning connection/resonance</li>
+        <li>Best on: Stories, TikTok, YouTube Vlogs</li>
+        <li>Goal: Audience loyalty + humanize brand</li>
+      </ul>
+    </div>
+    <div class="strategy-card" style="border-top-color:#06b6d4">
+      <h3 style="color:#06b6d4">🔥 Trending</h3>
+      <ul>
+        <li>Primary metric: Views, FYP Reach</li>
+        <li>Secondary: Completion Rate, Shares</li>
+        <li>Strength: Short-burst reach boost</li>
+        <li>Watch for: Views inflate metrics — check follow rate</li>
+        <li>Best on: TikTok, Instagram Reels</li>
+        <li>Goal: Exposure to new audience fast</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ WEEKLY SUMMARY ═══════════════════════ -->
+<section class="section" id="weekly">
+  <div class="section-title"><span class="icon">📆</span> Weekly Summary Template</div>
+  <div class="section-subtitle">Complete this every Sunday evening. Compare week-over-week to spot trends and adjust your strategy.</div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>KPI</th>
+          <th>Mon</th>
+          <th>Tue</th>
+          <th>Wed</th>
+          <th>Thu</th>
+          <th>Fri</th>
+          <th>Sat</th>
+          <th>Sun</th>
+          <th>Weekly Total</th>
+          <th>Weekly Avg</th>
+          <th>vs Last Week</th>
+          <th>Target</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="metric-name">Posts Published</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#7c3aed;font-weight:700">SUM</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td class="metric-name">Total Views</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#7c3aed;font-weight:700">SUM</td><td>AVG</td><td>↑↓ %</td><td>—</td></tr>
+        <tr><td class="metric-name">Total Reach</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#7c3aed;font-weight:700">SUM</td><td>AVG</td><td>↑↓ %</td><td>—</td></tr>
+        <tr><td class="metric-name">Total Engagements</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#7c3aed;font-weight:700">SUM</td><td>AVG</td><td>↑↓ %</td><td>—</td></tr>
+        <tr><td class="metric-name">Avg Engagement Rate %</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#10b981;font-weight:700">AVG</td><td>↑↓ %</td><td>—</td></tr>
+        <tr><td class="metric-name">Total Saves</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#7c3aed;font-weight:700">SUM</td><td>AVG</td><td>↑↓ %</td><td>—</td></tr>
+        <tr><td class="metric-name">Total Shares</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#7c3aed;font-weight:700">SUM</td><td>AVG</td><td>↑↓ %</td><td>—</td></tr>
+        <tr><td class="metric-name">Net Followers Gained</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#7c3aed;font-weight:700">SUM</td><td>AVG/day</td><td>↑↓ %</td><td>—</td></tr>
+        <tr><td class="metric-name">Avg Watch Time %</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#f59e0b;font-weight:700">AVG</td><td>↑↓ %</td><td>—</td></tr>
+        <tr><td class="metric-name">Total Revenue ($)</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#eab308;font-weight:700">SUM</td><td>AVG</td><td>↑↓ %</td><td>—</td></tr>
+        <tr><td class="metric-name">Best Performing Post</td><td colspan="7">—</td><td colspan="4">Post title + metric that made it the best</td></tr>
+        <tr><td class="metric-name">Worst Performing Post</td><td colspan="7">—</td><td colspan="4">Post title + hypothesis for underperformance</td></tr>
+        <tr><td class="metric-name">Best Performing Platform</td><td colspan="7">—</td><td colspan="4">Which platform drove the most results this week</td></tr>
+        <tr><td class="metric-name">Top Performing Content Type</td><td colspan="7">—</td><td colspan="4">Reel / Short / Carousel / Post / Video</td></tr>
+        <tr><td class="metric-name">Key Insight This Week</td><td colspan="7">—</td><td colspan="4">One pattern or learning from the data</td></tr>
+        <tr><td class="metric-name">Next Week Strategy Change</td><td colspan="7">—</td><td colspan="4">One specific adjustment to make based on data</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip" style="margin-top:20px">
+    <strong>Review Questions to ask every Sunday:</strong>
+    Which day of the week drove the most engagement? · Which content pillar had the highest save rate? ·
+    Did trending audio/challenges outperform original content? · Which platform delivered the best follower-to-view ratio? ·
+    Did posts with CTA perform better than those without?
+  </div>
+</section>
+
+<!-- ═══════════════════════ FOOTER ═══════════════════════ -->
+<div class="footer">
+  <p>Social Media Performance Tracker &nbsp;|&nbsp; 64 Metrics Across 8 Categories &nbsp;|&nbsp; 7 Platforms</p>
+  <p style="margin-top:6px;color:#374151">Import the CSV template into Google Sheets or Excel · Track daily · Review weekly · Adjust monthly</p>
+</div>
+
+</body>
+</html>
