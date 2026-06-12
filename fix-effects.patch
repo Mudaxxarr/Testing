@@ -1,0 +1,32 @@
+--- app/dealer/(portal)/purchases/dealer-purchase-form.tsx
++++ app/dealer/(portal)/purchases/dealer-purchase-form.tsx
+@@ -48,7 +48,6 @@
+
+   useEffect(() => {
+     if (!modelId || !/^\d{4}-\d{2}-\d{2}$/.test(purchaseDate)) {
+-      setPricedAt(null);
+       return;
+     }
+     let cancelled = false;
+@@ -64,15 +63,6 @@
+     return () => { cancelled = true; };
+   }, [modelId, purchaseDate, priceTouched]);
+
+-  useEffect(() => {
+-    setPriceTouched(false);
+-  }, [modelId, purchaseDate]);
+-
+-  useEffect(() => {
+-    if (state.ok) {
+-      setModelId("");
+-      setPurchaseDate(today);
+-      setDealerPrice("");
+-      setInvoicePrice("");
+-      setPriceTouched(false);
+-      setPricedAt(null);
+-      onSuccess?.();
+-    }
+-  }, [state.ok, onSuccess, today]);
+-
+   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+     e.preventDefault();
