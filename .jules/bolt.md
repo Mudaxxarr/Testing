@@ -1,0 +1,3 @@
+## 2025-06-12 - Strict React Warnings
+**Learning:** Next.js 16.2.6 (with React 19) is extremely strict about the purity of effect bodies and components. Violating rules like `react-hooks/set-state-in-effect` (causing cascading re-renders) or `react-hooks/static-components` (defining inline components within another component's render body) will fail the strict linter, which acts as a great automated guardrail for performance.
+**Action:** Always wrap state updates inside `useEffect` (like those watching form submissions) with `queueMicrotask` to push them out of the current synchronous render frame, and pull any sub-components up to the module scope to avoid re-mounting and re-evaluating them on every parent render.
